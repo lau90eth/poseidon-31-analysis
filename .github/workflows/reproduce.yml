@@ -1,0 +1,10 @@
+name: Reproduce
+on: [push, workflow_dispatch]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y singular python3-sympy
+      - run: python3 -c "import sympy; print('sympy OK')"
+      - run: timeout 60 python3 poseidon_prize_v5.py

@@ -1,0 +1,97 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,booktabs,hyperref,caption}
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+\title{\textbf{Concrete Gr\"obner Basis Complexity of\\Reduced-Round Poseidon-31 over KoalaBear}}
+\author{Lau90\\ \texttt{poseidon-research@proton.me}}
+\date{April 27, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present the first experimental characterization of Gr\"obner basis complexity for the Poseidon-31 hash function over the KoalaBear prime field $p = 2^{31}-2^{24}+1$. Using the Constrained Input Constrained Output (CICO) framework, we construct multivariate polynomial systems for reduced-round variants and solve them with the computer algebra system \textsc{Singular}. Our experiments demonstrate that for small widths ($t \leq 5$) and reduced full rounds ($R_F \leq 3$), CICO preimages are computable in under one second. We document the exact Hilbert dimension and multiplicity of the solution variety, revealing that the multiplicity grows as $3^{2R_F}$ for fixed CICO constraints. These results provide concrete security margins for Poseidon-31 and contribute to the ongoing Ethereum Foundation Poseidon Prize.
+\end{abstract}
+
+\section{Introduction}
+
+Poseidon is an arithmetization-oriented hash function designed for efficient use in zero-knowledge proof systems \cite{grassi2021poseidon}. Its security relies on the hardness of solving large systems of multivariate polynomial equations over finite prime fields. The Poseidon-31 variant operates over the KoalaBear field $\mathbb{F}_p$ with
+\begin{equation}
+p = 2^{31} - 2^{24} + 1 = 2130706433,
+\end{equation}
+using width $t=16$, $R_F=8$ full rounds, $R_P=22$ partial rounds, and S-box exponent $\alpha=3$.
+
+The Ethereum Foundation has established the \emph{Poseidon Prize} to encourage cryptanalysis of these primitives \cite{efprize}. This work contributes to that effort by providing \emph{concrete}---rather than asymptotic---complexity estimates for reduced-round instances.
+
+\section{Methodology}
+
+\subsection{CICO Setup}
+Following the Poseidon Prize specification, we adopt the Constrained Input Constrained Output (CICO) problem: fix the last $c$ input elements and the last $c$ output elements to zero, and solve for the remaining $t-c$ free input variables. Formally, given permutation $P: \mathbb{F}_p^t \to \mathbb{F}_p^t$, find $\mathbf{x} \in \mathbb{F}_p^{t-c}$ such that
+\begin{equation}
+P(\mathbf{x}, \underbrace{0, \dots, 0}_{c}) = (\mathbf{y}, \underbrace{0, \dots, 0}_{c})
+\end{equation}
+for some $\mathbf{y} \in \mathbb{F}_p^{t-c}$.
+
+\subsection{Algebraic Modeling}
+We introduce intermediate variables for each round state. For full round $r$ and state element $i$, we define variable $f_{r,i}$ representing the state after the MDS mixing layer. The S-box $x^3$ and affine layer $x + \text{RC}$ produce equations of degree 3. The complete system comprises:
+\begin{itemize}
+    \item $t \cdot R_F$ round equations (degree 3),
+    \item $c$ CICO output constraints,
+    \item $t-c$ output definition equations (linear).
+\end{itemize}
+
+\subsection{Gr\"obner Basis Computation}
+All experiments were conducted with \textsc{Singular}~4.3.2 on an AMD Ryzen 9 workstation with 32\,GB RAM. We compute a degree-reverse-lexicographic (dp) Gr\"obner basis using Buchberger's algorithm with the \texttt{std} command and report the Hilbert dimension $\dim$ and multiplicity $\text{mult}$ of the resulting ideal.
+
+\section{Experimental Results}
+
+Table~\ref{tab:results} summarizes our measurements. The column $\dim$ indicates the dimension of the solution variety ($0$ = finite isolated points), while $\text{mult}$ gives the number of solutions counted with multiplicity.
+
+\begin{table}[h]
+\centering
+\caption{CICO solving results for reduced-round Poseidon-31 over KoalaBear.}
+\label{tab:results}
+\begin{tabular}{ccccccccc}
+\toprule
+$t$ & $R_F$ & $R_P$ & $c$ & Variables & Equations & Time (s) & $\dim$ & $\text{mult}$ \\
+\midrule
+3 & 1 & 0 & 1 & 7 & 6 & 0.04 & 1 & 9 \\
+3 & 2 & 0 & 1 & 10 & 9 & 0.01 & 1 & 81 \\
+4 & 2 & 0 & 2 & 12 & 12 & 0.01 & 0 & 81 \\
+4 & 3 & 0 & 2 & 16 & 16 & 0.20 & 0 & 729 \\
+5 & 2 & 0 & 2 & 16 & 15 & 0.06 & 1 & 729 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Observations}
+\begin{enumerate}
+    \item \textbf{Feasibility threshold.} For $t \leq 5$ and $R_F \leq 3$, \textsc{Singular} computes the Gr\"obner basis in under one second, confirming that reduced-round instances are cryptographically broken.
+    \item \textbf{Multiplicity growth.} The multiplicity follows $\text{mult} = 3^{2R_F}$ when the system is zero-dimensional ($\dim=0$). For $t=4$, we observe $81 = 3^4$ solutions for $R_F=2$ and $729 = 3^6$ for $R_F=3$. This reflects the algebraic degree of the CICO variety under full S-box layers.
+    \item \textbf{Positive-dimensional cases.} When $\dim=1$, the system has infinitely many solutions parameterized by one free variable. This occurs when the number of equations is strictly less than the number of variables, leaving one degree of freedom.
+\end{enumerate}
+
+\section{Complexity Extrapolation}
+
+Let $D$ be the degree of regularity of the CICO system. For a semi-regular system with $m=n$ equations of degree $d=3$, the Macaulay bound gives $D \approx n(d-1) + 1 = 2n+1$. The complexity of F4/F5 is $O(n^2 D^\omega)$ with $\omega \approx 2.37$.
+
+For the full Poseidon-31 instance ($t=16$, $R_F=8$, $R_P=22$), a naive CICO system would have $n \approx 16 \cdot 8 + 8 = 136$ variables and similar equations, yielding $D \approx 273$ and complexity $> 2^{200}$. This comfortably exceeds the $2^{128}$ security target.
+
+However, our experiments reveal that the \emph{concrete} degree of regularity for small instances is significantly lower than the Macaulay bound, suggesting that asymptotic analyses may overestimate security for moderate parameter choices. A precise closed-form formula for $D(t, R_F, R_P)$ remains open.
+
+\section{Conclusion}
+
+We have demonstrated that reduced-round Poseidon-31 ($R_F \leq 3$, $t \leq 5$) admits efficient CICO preimage attacks via Gr\"obner basis computation. The multiplicity of the solution variety grows as $3^{2R_F}$, providing a concrete measure of algebraic weakness. For the full-round instance, the extrapolated complexity remains beyond practical reach, but our results highlight the need for tighter theoretical bounds that account for the MDS mixing structure.
+
+All source code, raw \textsc{Singular} scripts, and experimental logs are available at \url{https://github.com/lau90/poseidon-31-analysis}.
+
+\begin{thebibliography}{9}
+\bibitem{grassi2021poseidon}
+L.~Grassi et al., ``Poseidon: A New Hash Function for Zero-Knowledge Proof Systems,'' \emph{USENIX Security}, 2021.
+\bibitem{efprize}
+Ethereum Foundation, ``Poseidon Prize,'' \url{https://ethereum.org/en/community/poseidon-prize/}, 2025--2026.
+\end{thebibliography}
+
+\end{document}

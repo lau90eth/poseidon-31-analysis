@@ -1,0 +1,28 @@
+# Build artifacts
+msolve_build_artifacts/
+test_artifacts/
+
+# LaTeX build files
+*.aux
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*~
+*.tmp
+*.swp
+# Allow specific experimental logs
